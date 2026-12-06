@@ -27,7 +27,6 @@ loadEnv();
 
 const { fetchCommunityStats } = require('../lib/amboss');
 const { formatWeeklyStatsMessage } = require('../lib/nostr');
-const { formatWeeklyStatsMessageForTelegram } = require('../lib/telegram');
 
 async function showWeeklyMessages() {
   console.log('🔍 Fetching current stats to show weekly message format...\n');
@@ -51,13 +50,6 @@ async function showWeeklyMessages() {
 
     const nostrMessage = await formatWeeklyStatsMessage(stats, blockData);
     console.log(nostrMessage);
-
-    console.log('\n\n═══════════════════════════════════════════════════════════');
-    console.log('💬 WEEKLY TELEGRAM MESSAGE');
-    console.log('═══════════════════════════════════════════════════════════\n');
-
-    const telegramMessage = await formatWeeklyStatsMessageForTelegram(stats, blockData);
-    console.log(telegramMessage);
 
     console.log('\n\n═══════════════════════════════════════════════════════════');
     console.log('ℹ️  NOTE');

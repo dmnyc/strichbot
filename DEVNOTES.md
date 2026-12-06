@@ -79,8 +79,6 @@ API Key Check:  0 9 * * *   (9:00 AM UTC)
 - `AMBOSS_API_KEY` - Amboss API access
 - `COMMUNITY_ID` - Amboss community ID
 - `NOSTR_NSEC` - Nostr private key
-- `TELEGRAM_BOT_TOKEN` - Telegram bot token
-- `TELEGRAM_CHAT_ID` - Telegram chat ID
 - `CRON_SECRET` - Vercel cron authentication
 - `MYSQL_*` - Database connection (host, user, password, database)
 - `DATA_RETENTION_DAYS` - Data cleanup threshold (default: 400)
@@ -252,7 +250,7 @@ Simplify scheduler to static times with platform toggles
 #### Core Interface (Compact Design)
 1. **System Status Grid** - API key, last post, data points, version
 2. **Schedule Control** - Daily post toggle with current time display
-3. **Testing Tools** - Telegram, Nostr, API connectivity tests
+3. **Testing Tools** - Nostr, API connectivity tests
 4. **API Key Management** - Expiry date setting with UTC display
 5. **Data Export** - CSV export with date range selection
 

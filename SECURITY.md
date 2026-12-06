@@ -8,7 +8,7 @@ StrichBot implements multi-layer security to prevent unauthorized access, spam, 
 
 ### 1. Rate Limiting
 
-**Posting Endpoints** (`/api/post-stats`, `/api/telegram-post`):
+**Posting Endpoints** (`/api/post-stats`, `/api/weekly-nostr-post`):
 - **Unauthenticated requests**: 3 requests per hour per IP
 - **Authenticated requests**: No rate limiting
 - **Window**: Sliding 1-hour window

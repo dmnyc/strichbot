@@ -28,7 +28,6 @@ loadEnv();
 
 const { fetchCommunityStats } = require('../lib/amboss');
 const { formatStatsMessage, formatWeeklyStatsMessage } = require('../lib/nostr');
-const { formatStatsMessageForTelegram, formatWeeklyStatsMessageForTelegram } = require('../lib/telegram');
 
 async function testPendingRequestsIntegration() {
   console.log('🧪 Testing Pending Requests Integration\n');
@@ -80,39 +79,17 @@ async function testPendingRequestsIntegration() {
     console.log(weeklyNostrMessage);
     console.log('─────────────────────────────────────────────────────────\n');
 
-    // Step 4: Test Telegram formatting (regular)
-    console.log('Step 4: Testing Telegram message formatting...');
-    const telegramMessage = formatStatsMessageForTelegram(stats, blockData);
-    console.log('✅ Telegram message formatted\n');
-    console.log('Telegram Message:');
-    console.log('─────────────────────────────────────────────────────────');
-    console.log(telegramMessage);
-    console.log('─────────────────────────────────────────────────────────\n');
-
-    // Step 5: Test Telegram formatting (weekly)
-    console.log('Step 5: Testing Weekly Telegram message formatting...');
-    const weeklyTelegramMessage = await formatWeeklyStatsMessageForTelegram(stats, blockData);
-    console.log('✅ Weekly Telegram message formatted\n');
-    console.log('Weekly Telegram Message:');
-    console.log('─────────────────────────────────────────────────────────');
-    console.log(weeklyTelegramMessage);
-    console.log('─────────────────────────────────────────────────────────\n');
-
-    // Step 6: Verify pending requests are appended to Members line
-    console.log('Step 6: Verifying pending requests are appended to Members line...');
+    // Step 4: Verify pending requests are appended to Members line
+    console.log('Step 4: Verifying pending requests are appended to Members line...');
     const hasPendingInNostr = stats.pendingRequests > 0
       ? nostrMessage.includes(`Members: ${stats.memberCount.toLocaleString()} + ${stats.pendingRequests} pending`)
       : !nostrMessage.includes('pending');
-    const hasPendingInTelegram = stats.pendingRequests > 0
-      ? telegramMessage.includes(`Members: <b>${stats.memberCount.toLocaleString()} + ${stats.pendingRequests} pending</b>`)
-      : !telegramMessage.includes('pending');
 
-    if (hasPendingInNostr && hasPendingInTelegram) {
+    if (hasPendingInNostr) {
       console.log('✅ Pending requests correctly appended to Members line\n');
     } else {
       console.log('⚠️  Pending requests handling:');
-      console.log(`  - Nostr: ${hasPendingInNostr ? '✅' : '❌'}`);
-      console.log(`  - Telegram: ${hasPendingInTelegram ? '✅' : '❌'}\n`);
+      console.log(`  - Nostr: ${hasPendingInNostr ? '✅' : '❌'}\n`);
     }
 
     console.log('═══════════════════════════════════════════════════════════');

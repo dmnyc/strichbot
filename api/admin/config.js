@@ -48,8 +48,6 @@ export default async function handler(req, res) {
           hasAmbossKey: !!process.env.AMBOSS_API_KEY,
           hasCommunityId: !!process.env.COMMUNITY_ID,
           hasNostrKey: !!process.env.NOSTR_NSEC,
-          hasTelegramBot: !!process.env.TELEGRAM_BOT_TOKEN,
-          hasTelegramChat: !!process.env.TELEGRAM_CHAT_ID,
           apiKeyExpiry: apiKeyConfig.expiryDate,
           warningDays: apiKeyConfig.warningDays,
           retentionDays: process.env.DATA_RETENTION_DAYS || '400'

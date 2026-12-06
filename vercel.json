@@ -3,9 +3,6 @@
     "api/post-stats.js": {
       "maxDuration": 60
     },
-    "api/telegram-post.js": {
-      "maxDuration": 60
-    },
     "api/check-api-key.js": {
       "maxDuration": 30
     },
@@ -23,19 +20,12 @@
     },
     "api/weekly-nostr-post.js": {
       "maxDuration": 60
-    },
-    "api/weekly-telegram-post.js": {
-      "maxDuration": 60
     }
   },
   "crons": [
     {
       "path": "/api/weekly-nostr-post",
       "schedule": "0 20 * * 0"
-    },
-    {
-      "path": "/api/weekly-telegram-post",
-      "schedule": "5 20 * * 0"
     }
   ],
   "buildCommand": "echo 'No build required'",

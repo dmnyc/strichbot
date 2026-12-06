@@ -5,7 +5,6 @@
 
 const { fetchBlockHeight, fetchBlockData, formatBlockHeight } = require('../lib/mempool');
 const { formatStatsMessage } = require('../lib/nostr');
-const { formatStatsMessageForTelegram } = require('../lib/telegram');
 
 async function testBlockHeightFetching() {
   console.log('🪙 Testing Bitcoin Block Height Integration...\n');
@@ -58,20 +57,11 @@ async function testBlockHeightFetching() {
     console.log(nostrMessage);
     console.log('---');
 
-    // Test Telegram message
-    console.log('\n📱 Telegram message format:');
-    const telegramMessage = formatStatsMessageForTelegram(mockStats, blockData);
-    console.log('---');
-    console.log(telegramMessage);
-    console.log('---');
-
     // Test message formatting without block data
     console.log('\n5. Testing fallback (no block data)...');
     const nostrFallback = formatStatsMessage(mockStats, null);
-    const telegramFallback = formatStatsMessageForTelegram(mockStats, null);
 
     console.log('✅ Nostr fallback works (no extra block height line)');
-    console.log('✅ Telegram fallback works (no extra block height line)');
 
     console.log('\n🎉 All block height tests passed!');
 

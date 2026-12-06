@@ -9,8 +9,7 @@ import { getApiKeyConfig } from '../lib/apiKeyConfig.js';
 const versionInfo = { fullVersion: '1.0.0' };
 
 export default async function handler(req, res) {
-  const { checkKeyExpiration, sendExpirationWarning, shouldSendNotification, loadNotificationState } = await import('../lib/keyMonitor.js');
-  const { validateTelegramConfig } = await import('../lib/telegram.js');
+  const { checkKeyExpiration, formatExpirationWarning } = await import('../lib/keyMonitor.js');
   try {
     // Apply security headers
     setSecurityHeaders(res);
@@ -55,28 +54,13 @@ export default async function handler(req, res) {
     const expiryDate = apiKeyConfig.expiryDate;
     const warningDaysStr = apiKeyConfig.warningDays;
 
-    const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN;
-    const telegramChatId = process.env.TELEGRAM_CHAT_ID;
-
     // Parse warning days
     const warningDays = warningDaysStr.split(',').map(d => parseInt(d.trim(), 10)).filter(d => !isNaN(d));
 
     console.log('API key expiration check configuration:', {
       hasExpiryDate: !!expiryDate,
-      warningDays,
-      hasTelegramConfig: !!(telegramBotToken && telegramChatId)
+      warningDays
     });
-
-    // Validate Telegram configuration
-    const telegramValidation = validateTelegramConfig(telegramBotToken, telegramChatId);
-    if (!telegramValidation.valid) {
-      console.error('Telegram configuration invalid:', telegramValidation.errors);
-      return res.status(400).json({
-        success: false,
-        error: 'Invalid Telegram configuration for admin notifications',
-        details: telegramValidation.errors
-      });
-    }
 
     // Check if expiry date is configured
     if (!expiryDate) {
@@ -107,73 +91,34 @@ export default async function handler(req, res) {
       urgency: checkResult.urgency
     });
 
-    // Load notification state to prevent duplicates
-    const notificationState = loadNotificationState();
+    // No delivery channel is configured, so surface warnings in the function log
+    const reason = checkResult.shouldWarn
+      ? `API key is ${checkResult.expired ? 'expired' : `expiring in ${checkResult.daysUntilExpiry} days`} (${checkResult.urgency})`
+      : `API key is valid (${checkResult.daysUntilExpiry} days until expiry)`;
 
-    // Check if we should send a notification
-    if (checkResult.shouldWarn && shouldSendNotification(checkResult, notificationState)) {
-      console.log('Sending API key expiration warning...');
-
-      try {
-        const warningResult = await sendExpirationWarning(telegramBotToken, telegramChatId, checkResult);
-
-        console.log('API key expiration warning sent successfully');
-
-        return res.status(200).json({
-          success: true,
-          message: 'API key expiration warning sent',
-          data: {
-            expiration: {
-              daysUntilExpiry: checkResult.daysUntilExpiry,
-              urgency: checkResult.urgency,
-              expired: checkResult.expired || false
-            },
-            notification: {
-              sent: true,
-              messageId: warningResult.messageId,
-              chatId: warningResult.chatId
-            },
-            version: versionInfo.fullVersion
-          },
-          timestamp: new Date().toISOString()
-        });
-
-      } catch (warningError) {
-        console.error('Failed to send expiration warning:', warningError);
-        return res.status(500).json({
-          success: false,
-          error: 'Failed to send expiration warning',
-          details: warningError.message,
-          timestamp: new Date().toISOString()
-        });
-      }
-
-    } else {
-      // No warning needed
-      const reason = !checkResult.shouldWarn
-        ? `API key is valid (${checkResult.daysUntilExpiry} days until expiry)`
-        : 'Notification already sent today';
-
-      console.log(`No warning needed: ${reason}`);
-
-      return res.status(200).json({
-        success: true,
-        message: reason,
-        data: {
-          expiration: {
-            daysUntilExpiry: checkResult.daysUntilExpiry,
-            urgency: checkResult.urgency || 'none',
-            expired: checkResult.expired || false
-          },
-          notification: {
-            sent: false,
-            reason
-          },
-          version: versionInfo.fullVersion
-        },
-        timestamp: new Date().toISOString()
-      });
+    if (checkResult.shouldWarn) {
+      console.warn(formatExpirationWarning(checkResult));
     }
+
+    console.log(`API key expiration check: ${reason}`);
+
+    return res.status(200).json({
+      success: true,
+      message: reason,
+      data: {
+        expiration: {
+          daysUntilExpiry: checkResult.daysUntilExpiry,
+          urgency: checkResult.urgency || 'none',
+          expired: checkResult.expired || false
+        },
+        notification: {
+          sent: false,
+          reason
+        },
+        version: versionInfo.fullVersion
+      },
+      timestamp: new Date().toISOString()
+    });
 
   } catch (error) {
     console.error('Error in API key expiration check:', error);

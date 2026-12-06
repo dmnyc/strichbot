@@ -3,7 +3,7 @@
 Remind Daniel around **2027-10-01** (2 weeks before expiry).
 
 ## Why it matters
-StrichBot's weekly nostr + telegram posts use the Amboss API key for pending-member
+StrichBot's weekly nostr posts use the Amboss API key for pending-member
 counts. Public stats post fine without it (since fix `dd107bd`, Oct 2026), but an
 expired key silently drops the "+N pending" suffix — no error, no warning
 (`api/check-api-key.js` exists but is not on any cron). Last expiry (2026-09-16)

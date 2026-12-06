@@ -34,10 +34,6 @@ class StrichBotAdmin {
         });
 
         // Testing Tools
-        document.getElementById('test-telegram').addEventListener('click', () => {
-            this.testTelegram();
-        });
-
         document.getElementById('test-nostr').addEventListener('click', () => {
             this.testNostr();
         });
@@ -260,24 +256,6 @@ class StrichBotAdmin {
             }
         } catch (error) {
             this.showMessage(`Failed to save API configuration: ${error.message}`, 'error');
-        }
-    }
-
-    async testTelegram() {
-        try {
-            this.showMessage('Sending test Telegram message...', 'info');
-
-            const response = await this.apiCall('/api/admin/test-notification', 'POST', {
-                type: 'telegram'
-            });
-
-            if (response.success) {
-                this.showMessage('✅ Telegram test successful! Message sent.', 'success');
-            } else {
-                throw new Error(response.error || response.details || 'Telegram test failed');
-            }
-        } catch (error) {
-            this.showMessage(`❌ Telegram test failed: ${error.message}`, 'error');
         }
     }
 

@@ -27,7 +27,6 @@ loadEnv();
 
 const { fetchCommunityStats } = require('../lib/amboss');
 const { formatStatsMessage } = require('../lib/nostr');
-const { formatStatsMessageForTelegram } = require('../lib/telegram');
 
 async function showRegularMessages() {
   console.log('🔍 Fetching current stats to show regular message format...\n');
@@ -51,13 +50,6 @@ async function showRegularMessages() {
 
     const nostrMessage = formatStatsMessage(stats, blockData);
     console.log(nostrMessage);
-
-    console.log('\n\n═══════════════════════════════════════════════════════════');
-    console.log('💬 REGULAR TELEGRAM MESSAGE');
-    console.log('═══════════════════════════════════════════════════════════\n');
-
-    const telegramMessage = formatStatsMessageForTelegram(stats, blockData);
-    console.log(telegramMessage);
 
     console.log('\n\n═══════════════════════════════════════════════════════════');
     console.log('ℹ️  NOTE');

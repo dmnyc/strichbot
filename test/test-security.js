@@ -190,8 +190,7 @@ async function testHttpMethods() {
 
   const endpoints = [
     { path: '/api/version', allowed: ['GET'] },
-    { path: '/api/post-stats', allowed: ['GET', 'POST'] },
-    { path: '/api/telegram-post', allowed: ['GET', 'POST'] }
+    { path: '/api/post-stats', allowed: ['GET', 'POST'] }
   ];
 
   const methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'];

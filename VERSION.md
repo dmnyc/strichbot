@@ -39,7 +39,6 @@ This generates `lib/version.js` with:
 ### API Endpoints
 - **`/api/version`** - Returns complete version information
 - **`/api/post-stats`** - Includes version in response
-- **`/api/telegram-post`** - Includes version in response
 
 ### Landing Page
 - Version displayed in footer as `v1.0.0+aad6ac3`

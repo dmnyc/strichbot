@@ -4,11 +4,10 @@
  */
 
 const { setSecurityHeaders } = require('../../lib/security');
-const { sendMessage, validateTelegramConfig } = require('../../lib/telegram');
 const { publishEvent, parseRelays } = require('../../lib/nostr');
 const { fetchCommunityStats } = require('../../lib/amboss');
 const { fetchBlockData } = require('../../lib/mempool');
-const { generateWeeklyReport, formatTrendReportForNostr, formatTrendReportForTelegram } = require('../../lib/trendAnalysis');
+const { generateWeeklyReport, formatTrendReportForNostr } = require('../../lib/trendAnalysis');
 
 const versionInfo = { fullVersion: '1.0.0' };
 
@@ -53,15 +52,12 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({
         success: false,
         error: 'Test type is required',
-        supportedTypes: ['telegram', 'nostr', 'api-test', 'health-check'],
+        supportedTypes: ['nostr', 'api-test', 'health-check'],
         timestamp: new Date().toISOString()
       });
     }
 
     switch (type) {
-      case 'telegram':
-        return await handleTelegramTest(req, res);
-
       case 'nostr':
         return await handleNostrTest(req, res);
 
@@ -75,7 +71,7 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({
           success: false,
           error: `Unknown test type: ${type}`,
-          supportedTypes: ['telegram', 'nostr', 'api-test', 'health-check'],
+          supportedTypes: ['nostr', 'api-test', 'health-check'],
           timestamp: new Date().toISOString()
         });
     }
@@ -86,63 +82,6 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({
       success: false,
       error: error.message,
-      timestamp: new Date().toISOString()
-    });
-  }
-}
-
-/**
- * Test Telegram messaging
- */
-async function handleTelegramTest(req, res) {
-  try {
-    const botToken = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = process.env.TELEGRAM_CHAT_ID;
-
-    // Validate configuration
-    const validation = validateTelegramConfig(botToken, chatId);
-    if (!validation.valid) {
-      return res.status(400).json({
-        success: false,
-        error: 'Invalid Telegram configuration',
-        details: validation.errors,
-        timestamp: new Date().toISOString()
-      });
-    }
-
-    // Send test message
-    const testMessage = `🧪 <b>StrichBot Admin Test</b> 🧪
-
-This is a test message from the StrichBot admin interface.
-
-⚡ Bot Status: Online
-🤖 Version: ${versionInfo.fullVersion}
-📅 Test Time: ${new Date().toISOString().replace('T', ' ').substring(0, 16)} UTC
-
-If you received this message, Telegram integration is working correctly! ✅`;
-
-    const result = await sendMessage(botToken, chatId, testMessage, {
-      parse_mode: 'HTML',
-      disable_web_page_preview: true
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: 'Test Telegram message sent successfully',
-      data: {
-        messageId: result.messageId,
-        chatId: result.chatId,
-        testTime: new Date().toISOString()
-      },
-      timestamp: new Date().toISOString()
-    });
-
-  } catch (error) {
-    console.error('Telegram test error:', error);
-    return res.status(500).json({
-      success: false,
-      error: 'Telegram test failed',
-      details: error.message,
       timestamp: new Date().toISOString()
     });
   }
@@ -324,23 +263,6 @@ async function handleHealthCheck(req, res) {
     };
   } catch (error) {
     healthResults.checks.mempool = {
-      status: 'error',
-      details: error.message
-    };
-  }
-
-  // Check Telegram configuration
-  try {
-    const botToken = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = process.env.TELEGRAM_CHAT_ID;
-    const validation = validateTelegramConfig(botToken, chatId);
-
-    healthResults.checks.telegram = {
-      status: validation.valid ? 'configured' : 'invalid',
-      details: validation.valid ? 'Configuration valid' : validation.errors.join(', ')
-    };
-  } catch (error) {
-    healthResults.checks.telegram = {
       status: 'error',
       details: error.message
     };
