@@ -12,8 +12,9 @@ went unnoticed for 5 weeks.
 ## Renewal (~5 min)
 1. Log in to [amboss.space](https://amboss.space) → account/API settings → generate
    new API key. Note the new expiry date.
-2. Update `AMBOSS_API_KEY` and `AMBOSS_API_KEY_EXPIRY_DATE` in `.env`, then copy
-   `.env` → `.env.local`.
+2. Update `AMBOSS_API_KEY` in `.env`, then copy `.env` → `.env.local`. Set the
+   new expiry date in the admin panel (`/admin` → API Key Management → Save);
+   the dashboard's API-key status and `api/check-api-key` read it from there.
 3. Replace on Vercel — sensitive vars can't be updated, only removed and re-added:
    ```sh
    vercel env rm AMBOSS_API_KEY production --yes

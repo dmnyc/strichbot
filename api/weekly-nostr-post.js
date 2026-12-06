@@ -37,8 +37,6 @@ module.exports = async function handler(req, res) {
 
   // Apply security middleware
   const securityCheck = securityMiddleware(req, res, {
-    maxRequests: 3,           // 3 requests per hour for unauthenticated users
-    windowMs: 60 * 60 * 1000, // 1 hour window
     allowedMethods: ['GET', 'POST'],
     requireAuth: true         // Require cron secret or API key
   });
@@ -59,8 +57,7 @@ module.exports = async function handler(req, res) {
   }
 
   // Log security status
-  const authStatus = securityCheck.authenticated ? 'authenticated' : 'rate-limited';
-  console.log(`StrichBot v${versionInfo.fullVersion}: Starting weekly statistics posting job (${authStatus}, IP: ${securityCheck.clientIp})`);
+  console.log(`StrichBot v${versionInfo.fullVersion}: Starting weekly statistics posting job (authenticated, IP: ${securityCheck.clientIp})`);
 
   try {
     // Get environment variables

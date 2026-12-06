@@ -53,7 +53,7 @@ In your Vercel dashboard:
 | `AMBOSS_API_KEY` | Your Amboss API key | ✅ Yes |
 | `COMMUNITY_ID` | Lightning Network community ID from Amboss | ✅ Yes |
 | `NOSTR_RELAYS` | Comma-separated relay URLs | ❌ Optional |
-| `CRON_SECRET` | Secret for authenticating cron jobs | ✅ Recommended |
+| `CRON_SECRET` | Secret for authenticating cron jobs (Vercel sends it automatically as a Bearer token) | ✅ Yes (for cron jobs) |
 | `API_KEY` | Key for authorized manual testing | ❌ Optional |
 
 ### Default Relays
@@ -71,13 +71,13 @@ If you don't set `NOSTR_RELAYS`, these default relays will be used:
 
 For enhanced security, set up these optional variables:
 
-#### CRON_SECRET (Recommended)
+#### CRON_SECRET (Required for cron jobs)
 Generate a secure random string for cron job authentication:
 ```bash
 # Generate 32-character hex string
 openssl rand -hex 32
 ```
-Add this as `CRON_SECRET` in Vercel environment variables.
+Add this as `CRON_SECRET` in Vercel environment variables. Vercel Cron then sends it automatically as `Authorization: Bearer $CRON_SECRET`; posting endpoints reject requests without it (or an API key) with 401.
 
 #### API_KEY (Optional)
 For authorized manual testing, generate an API key:
@@ -88,8 +88,7 @@ openssl rand -base64 40
 Add this as `API_KEY` in Vercel environment variables.
 
 **Security Benefits:**
-- **Rate Limiting**: Unauthenticated requests limited to 3/hour per IP
-- **Authentication**: Cron jobs and API key bypass rate limits
+- **Authentication Required**: Posting endpoints return 401 without the cron secret or an API key
 - **User-Agent Filtering**: Blocks suspicious bots and crawlers
 - **Method Validation**: Only allows appropriate HTTP methods
 - **Security Headers**: Comprehensive security headers on all responses

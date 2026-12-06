@@ -24,8 +24,6 @@ export default async function handler(req, res) {
 
     // Apply security middleware
     const securityCheck = securityMiddleware(req, res, {
-      maxRequests: 3,           // 3 requests per hour for unauthenticated users
-      windowMs: 60 * 60 * 1000, // 1 hour window
       allowedMethods: ['GET', 'POST'],
       requireAuth: true         // Require cron secret or API key
     });
@@ -46,8 +44,7 @@ export default async function handler(req, res) {
     }
 
     // Log security status
-    const authStatus = securityCheck.authenticated ? 'authenticated' : 'rate-limited';
-    console.log(`StrichBot v${versionInfo.fullVersion}: Starting API key expiration check (${authStatus}, IP: ${securityCheck.clientIp})`);
+    console.log(`StrichBot v${versionInfo.fullVersion}: Starting API key expiration check (authenticated, IP: ${securityCheck.clientIp})`);
 
     // Get API key config from database (with env var fallback)
     const apiKeyConfig = await getApiKeyConfig();

@@ -6,31 +6,28 @@ StrichBot implements multi-layer security to prevent unauthorized access, spam, 
 
 ## Security Features
 
-### 1. Rate Limiting
+### 1. Authentication Required
 
-**Posting Endpoints** (`/api/post-stats`, `/api/weekly-nostr-post`):
-- **Unauthenticated requests**: 3 requests per hour per IP
-- **Authenticated requests**: No rate limiting
-- **Window**: Sliding 1-hour window
-- **Response**: HTTP 429 with `Retry-After` header
+**Posting Endpoints** (`/api/post-stats`, `/api/weekly-nostr-post`, `/api/check-api-key`):
+- **Authenticated requests** (cron secret or API key): Full access
+- **Unauthenticated requests**: HTTP 401 Unauthorized
 
 **Read-only Endpoints** (`/api/version`):
-- **All requests**: 60 requests per hour per IP
 - **No authentication required**
 
-### 2. Authentication System
+### 2. Authentication Methods
 
 #### Cron Secret Authentication
 - **Environment Variable**: `CRON_SECRET`
-- **Header**: `X-Cron-Secret: your-secret-here`
+- **Header**: `Authorization: Bearer your-secret-here` (sent automatically by Vercel Cron); `X-Cron-Secret` is also accepted for manual testing
 - **Purpose**: Authenticates legitimate Vercel cron jobs
-- **Bypasses**: Rate limiting for posting endpoints
+- **Grants**: Access to posting endpoints
 
 #### API Key Authentication
-- **Environment Variable**: `API_KEY`
+- **Environment Variables**: `API_KEY` or `ADMIN_TOKEN`
 - **Header**: `X-API-Key: your-key-here`
-- **Purpose**: Allows authorized manual testing
-- **Bypasses**: Rate limiting for posting endpoints
+- **Purpose**: Allows authorized manual testing (the admin panel uses `ADMIN_TOKEN`)
+- **Grants**: Access to posting endpoints
 
 ### 3. Request Validation
 
@@ -93,48 +90,30 @@ openssl rand -base64 40
 
 ### For Vercel Cron Jobs
 
-Add to `vercel.json` headers:
-```json
-{
-  "crons": [
-    {
-      "path": "/api/post-stats",
-      "schedule": "0 17 * * *",
-      "headers": {
-        "X-Cron-Secret": "$CRON_SECRET"
-      }
-    }
-  ]
-}
-```
+No configuration needed: when `CRON_SECRET` is set, Vercel Cron sends it automatically as `Authorization: Bearer $CRON_SECRET` with every cron invocation.
 
 ### For Manual Testing
 
 ```bash
-# Authenticated request (bypasses rate limiting)
+# Authenticated request
 curl -H "X-API-Key: your-api-key" https://strichbot.vercel.app/api/post-stats
 
-# Unauthenticated request (rate limited)
+# Unauthenticated request (rejected with 401)
 curl https://strichbot.vercel.app/api/post-stats
 ```
 
 ## Security Responses
 
-### Rate Limit Exceeded
+### Unauthorized
 ```json
 {
   "success": false,
-  "error": "Rate limit exceeded",
+  "error": "Unauthorized: Valid cron secret or API key required",
   "timestamp": "2025-09-21T17:00:00.000Z"
 }
 ```
 
-**Headers**:
-- `Status: 429 Too Many Requests`
-- `Retry-After: 3600` (seconds until reset)
-- `X-RateLimit-Limit: 3`
-- `X-RateLimit-Remaining: 0`
-- `X-RateLimit-Reset: 1758470400` (Unix timestamp)
+**Status**: `401 Unauthorized`
 
 ### Forbidden User Agent
 ```json
@@ -162,12 +141,6 @@ curl https://strichbot.vercel.app/api/post-stats
 
 ## Implementation Details
 
-### Rate Limiting Algorithm
-- **Type**: Sliding window counter
-- **Storage**: In-memory Map (per serverless instance)
-- **Cleanup**: Automatic hourly cleanup of old entries
-- **Key Format**: `ip:{client-ip}`
-
 ### IP Address Detection
 **Priority order**:
 1. `X-Forwarded-For` header (first IP)
@@ -177,47 +150,38 @@ curl https://strichbot.vercel.app/api/post-stats
 5. `'unknown'` fallback
 
 ### Performance Impact
-- **Memory**: ~100 bytes per unique IP per hour
-- **CPU**: Minimal overhead (O(1) lookups)
+- **Memory**: No per-request state (authentication is stateless)
+- **CPU**: Minimal overhead (O(1) header comparisons)
 - **Latency**: <1ms additional processing time
 
 ## Monitoring and Logs
 
 ### Security Events Logged
-- Rate limit violations with IP address
-- Authentication status (authenticated/rate-limited)
+- Authentication status (authenticated)
 - Blocked user agents
 - Method violations
 
 ### Log Format
 ```
 StrichBot v1.0.0+abc123: Starting [operation] (authenticated, IP: 192.168.1.1)
-StrichBot v1.0.0+abc123: Starting [operation] (rate-limited, IP: 192.168.1.1)
 ```
 
-## Bypass Scenarios
+## Access Scenarios
 
 ### Legitimate Cron Jobs
-- **Header**: `X-Cron-Secret` with valid secret
-- **Result**: Full access, no rate limiting
+- **Header**: `Authorization: Bearer` with valid `CRON_SECRET` (added by Vercel Cron)
+- **Result**: Full access
 - **Logging**: Marked as "authenticated"
 
 ### Authorized Testing
 - **Header**: `X-API-Key` with valid key
-- **Result**: Full access, no rate limiting
+- **Result**: Full access
 - **Logging**: Marked as "authenticated"
 
 ### Unauthenticated Access
-- **Limitation**: 3 requests per hour for posting endpoints
-- **Purpose**: Allow minimal testing while preventing abuse
-- **Logging**: Marked as "rate-limited"
+- **Result**: `401 Unauthorized` on posting endpoints; `/api/version` remains public
 
 ## Security Considerations
-
-### Rate Limit Evasion
-- **IP Rotation**: Attackers with multiple IPs can bypass limits
-- **Mitigation**: Monitor logs for distributed patterns
-- **Additional**: Consider implementing CAPTCHA for repeated violations
 
 ### Authentication Token Security
 - **Storage**: Use Vercel environment variables only
@@ -225,8 +189,8 @@ StrichBot v1.0.0+abc123: Starting [operation] (rate-limited, IP: 192.168.1.1)
 - **Scope**: Cron secret should only be known to Vercel infrastructure
 
 ### DoS Protection
-- **Layer**: Rate limiting provides basic DoS protection
-- **Limitation**: Per-IP limits may not prevent distributed attacks
+- **Layer**: Authentication prevents unauthorized posting; Vercel's platform-level protections cover the rest
+- **Limitation**: `/api/version` is public and has no rate limiting
 - **Recommendation**: Monitor Vercel function execution costs
 
 ## Future Enhancements
@@ -248,7 +212,6 @@ StrichBot v1.0.0+abc123: Starting [operation] (rate-limited, IP: 192.168.1.1)
 This security implementation follows:
 - **OWASP API Security Top 10**
 - **Vercel Security Best Practices**
-- **Rate Limiting Standards (RFC 6585)**
 - **HTTP Security Headers Standards**
 
 ## Contact

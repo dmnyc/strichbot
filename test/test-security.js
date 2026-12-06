@@ -57,48 +57,22 @@ function makeRequest(path, options = {}) {
 }
 
 /**
- * Test rate limiting
+ * Test unauthenticated request rejection
  */
-async function testRateLimit() {
-  console.log('\n🔒 Testing Rate Limiting...');
+async function testUnauthenticatedRejected() {
+  console.log('\n🔒 Testing Unauthenticated Rejection...');
 
-  const endpoint = '/api/post-stats';
-  const requests = [];
+  const response = await makeRequest('/api/post-stats');
 
-  // Make 5 rapid requests (should hit rate limit)
-  for (let i = 0; i < 5; i++) {
-    requests.push(makeRequest(endpoint));
-  }
-
-  const responses = await Promise.all(requests);
-
-  let successCount = 0;
-  let rateLimitCount = 0;
-
-  responses.forEach((response, index) => {
-    if (response.status === 200) {
-      successCount++;
-      console.log(`  ✅ Request ${index + 1}: Success (200)`);
-    } else if (response.status === 429) {
-      rateLimitCount++;
-      console.log(`  ⚠️  Request ${index + 1}: Rate limited (429)`);
-      console.log(`     Retry-After: ${response.headers['retry-after']}s`);
-    } else {
-      console.log(`  ❌ Request ${index + 1}: ${response.status} - ${response.data.error || 'Unknown error'}`);
-    }
-  });
-
-  console.log(`\n  Summary: ${successCount} successful, ${rateLimitCount} rate limited`);
-
-  if (rateLimitCount > 0) {
-    console.log('  ✅ Rate limiting working correctly');
+  if (response.status === 401) {
+    console.log('  ✅ Unauthenticated request rejected (401)');
   } else {
-    console.log('  ⚠️  Rate limiting may not be working (check authentication)');
+    console.log(`  ❌ Expected 401, got ${response.status} - ${response.data.error || 'Unknown error'}`);
   }
 }
 
 /**
- * Test authentication bypass
+ * Test authentication
  */
 async function testAuthentication() {
   console.log('\n🔑 Testing Authentication...');
@@ -117,10 +91,10 @@ async function testAuthentication() {
     console.log(`  ❌ API Key failed: ${apiResponse.status} - ${apiResponse.data?.error}`);
   }
 
-  // Test with cron secret
+  // Test with cron secret (Vercel Cron sends it as a Bearer token)
   console.log('  Testing Cron Secret authentication...');
   const cronResponse = await makeRequest(endpoint, {
-    headers: { 'X-Cron-Secret': CRON_SECRET }
+    headers: { 'Authorization': `Bearer ${CRON_SECRET}` }
   });
 
   if (cronResponse.status === 200) {
@@ -133,10 +107,10 @@ async function testAuthentication() {
   console.log('  Testing unauthenticated request...');
   const noAuthResponse = await makeRequest(endpoint);
 
-  if (noAuthResponse.status === 200 || noAuthResponse.status === 429) {
-    console.log('  ✅ Unauthenticated request handled correctly');
+  if (noAuthResponse.status === 401) {
+    console.log('  ✅ Unauthenticated request rejected (401)');
   } else {
-    console.log(`  ❌ Unexpected response: ${noAuthResponse.status} - ${noAuthResponse.data?.error}`);
+    console.log(`  ❌ Expected 401, got: ${noAuthResponse.status} - ${noAuthResponse.data?.error}`);
   }
 }
 
@@ -190,7 +164,7 @@ async function testHttpMethods() {
 
   const endpoints = [
     { path: '/api/version', allowed: ['GET'] },
-    { path: '/api/post-stats', allowed: ['GET', 'POST'] }
+    { path: '/api/post-stats', allowed: ['GET', 'POST'], headers: { 'X-API-Key': API_KEY } }
   ];
 
   const methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'];
@@ -199,10 +173,10 @@ async function testHttpMethods() {
     console.log(`  Testing ${endpoint.path}...`);
 
     for (const method of methods) {
-      const response = await makeRequest(endpoint.path, { method });
+      const response = await makeRequest(endpoint.path, { method, headers: endpoint.headers });
 
       if (endpoint.allowed.includes(method)) {
-        if (response.status === 200 || response.status === 429) {
+        if (response.status === 200) {
           console.log(`    ✅ ${method}: Allowed (${response.status})`);
         } else {
           console.log(`    ⚠️  ${method}: Unexpected status ${response.status}`);
@@ -279,7 +253,7 @@ async function runSecurityTests() {
   console.log('=' .repeat(50));
 
   try {
-    await testRateLimit();
+    await testUnauthenticatedRejected();
     await testAuthentication();
     await testUserAgentFiltering();
     await testHttpMethods();
@@ -304,7 +278,7 @@ if (require.main === module) {
 
 module.exports = {
   runSecurityTests,
-  testRateLimit,
+  testUnauthenticatedRejected,
   testAuthentication,
   testUserAgentFiltering,
   testHttpMethods,

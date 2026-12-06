@@ -28,8 +28,6 @@ module.exports = async function handler(req, res) {
 
     // Apply lighter security for read-only endpoint
     const securityCheck = securityMiddleware(req, res, {
-      maxRequests: 60,          // 60 requests per hour (more lenient for read-only)
-      windowMs: 60 * 60 * 1000, // 1 hour window
       allowedMethods: ['GET'],
       requireAuth: false        // No auth required for version info
     });
